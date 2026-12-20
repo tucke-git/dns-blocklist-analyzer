@@ -204,6 +204,13 @@ void trafficManager::appendDomain(const std::string &domain)
 {
     std::ofstream file(blocklistFile, std::ios::app);
 
+    // Check if file opened successfully
+    if (!file.is_open())
+    {
+        std::cerr << "Error: Could not open " << blocklistFile << " for writing.\n";
+        return;
+    }
+
     if (!needsNewLine(blocklistFile))
     {
         file << domain << '\n';
@@ -212,7 +219,16 @@ void trafficManager::appendDomain(const std::string &domain)
     {
         file << '\n' << domain << '\n';
     }
+
     file.close();
+
+    // Check if write succeeded
+    if (file.fail())
+    {
+        std::cerr << "Error: Failed to write to " << blocklistFile << "\n";
+        return;
+    }
+
     std::cout << domain << " has been appended to: " << blocklistFile << '\n' << std::endl;
 }
 
