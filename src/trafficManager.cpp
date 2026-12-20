@@ -102,7 +102,7 @@ void trafficManager::networkParser()
         {
             continue;
         }
-        std::string timestamp = currentLine.substr(0, firstPipe - 1);
+        std::string timestamp = currentLine.substr(0, firstPipe);
 
         std::size_t secondPipe = currentLine.find('|', firstPipe + 1);
         std::size_t lineLength = currentLine.length();
