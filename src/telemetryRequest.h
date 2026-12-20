@@ -20,6 +20,8 @@ class telemetryRequest : public networkRequest
 
     // Virtual destructor; takes no parameters and returns nothing
     virtual ~telemetryRequest();
+
+    // Create the logic to copy
 };
 
 #endif

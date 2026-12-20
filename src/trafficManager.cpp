@@ -423,36 +423,7 @@ trafficManager::trafficManager(const trafficManager &other)
     requests = new networkRequest *[count];
     for (int i = 0; i < count; i++)
     {
-        // Make the object types
-        std::vector<std::string> trackerKeywords = {"telemetry", "metrics", "analytics", "tracker",     "tracking",
-                                                    "beacon",    "pixel",   "adservice", "doubleclick", "crashlytics"};
-
-        bool isTracker = false;
-        for (std::size_t k = 0; k < trackerKeywords.size(); k++)
-        {
-            if (other.requests[i]->getDomain().find(trackerKeywords[k]) != std::string::npos)
-            {
-                isTracker = true;
-                break;
-            }
-        }
-
-        if (isTracker)
-        {
-            requests[i] = new telemetryRequest(other.requests[i]->getDomain(), other.requests[i]->getTimestamp(),
-                                               other.requests[i]->getRequestCount());
-        }
-        else
-        {
-            requests[i] = new standardRequest(other.requests[i]->getDomain(), other.requests[i]->getTimestamp(),
-                                              other.requests[i]->getRequestCount());
-        }
-
-        if (other.requests[i]->getIsBlocked())
-        {
-            requests[i]->flagAsBlocked();
-        }
-        requests[i]->calculateThreatScore();
+        requests[i] = copyRequest(*other.requests[i]);
     }
 }
 
@@ -477,34 +448,44 @@ trafficManager &trafficManager::operator=(const trafficManager &other)
     requests = new networkRequest *[count];
     for (int i = 0; i < count; i++)
     {
-        std::vector<std::string> trackerKeywords = {"telemetry", "metrics", "analytics", "tracker",     "tracking",
-                                                    "beacon",    "pixel",   "adservice", "doubleclick", "crashlytics"};
-
-        bool isTracker = false;
-        for (std::size_t k = 0; k < trackerKeywords.size(); k++)
-        {
-            if (other.requests[i]->getDomain().find(trackerKeywords[k]) != std::string::npos)
-            {
-                isTracker = true;
-                break;
-            }
-        }
-        if (isTracker)
-        {
-            requests[i] = new telemetryRequest(other.requests[i]->getDomain(), other.requests[i]->getTimestamp(),
-                                               other.requests[i]->getRequestCount());
-        }
-        else
-        {
-            requests[i] = new standardRequest(other.requests[i]->getDomain(), other.requests[i]->getTimestamp(),
-                                              other.requests[i]->getRequestCount());
-        }
-
-        if (other.requests[i]->getIsBlocked())
-        {
-            requests[i]->flagAsBlocked();
-        }
-        requests[i]->calculateThreatScore();
+        requests[i] = copyRequest(*other.requests[i]);
     }
     return *this;
+}
+
+// Helper function to clone a single request object, avoiding duplicate logic in Rule of Three
+networkRequest *trafficManager::copyRequest(const networkRequest &other)
+{
+    // Identify the concrete type by checking domain keywords (same logic as parser)
+    std::vector<std::string> trackerKeywords = {"telemetry", "metrics", "analytics", "tracker",     "tracking",
+                                                "beacon",    "pixel",   "adservice", "doubleclick", "crashlytics"};
+
+    bool isTracker = false;
+    for (std::size_t k = 0; k < trackerKeywords.size(); k++)
+    {
+        if (other.getDomain().find(trackerKeywords[k]) != std::string::npos)
+        {
+            isTracker = true;
+            break;
+        }
+    }
+
+    networkRequest *newReq = nullptr;
+    if (isTracker)
+    {
+        newReq = new telemetryRequest(other.getDomain(), other.getTimestamp(), other.getRequestCount());
+    }
+    else
+    {
+        newReq = new standardRequest(other.getDomain(), other.getTimestamp(), other.getRequestCount());
+    }
+
+    // Restore mutable state that isn't part of the constructor arguments
+    if (other.getIsBlocked())
+    {
+        newReq->flagAsBlocked();
+    }
+    newReq->calculateThreatScore();
+
+    return newReq;
 }

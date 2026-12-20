@@ -74,6 +74,10 @@ class trafficManager
     void reviewSafeRequests();
     void displayThreats(const std::string &level1, const std::string &level2, const std::string &headerPrefix,
                         const std::string &headerSuffix, bool allowActions);
+
+    // Allocates a deep copy of a single networkRequest and returns the new pointer; takes const reference to source
+    // request, returns networkRequest pointer
+    networkRequest *copyRequest(const networkRequest &other);
 };
 
 #endif
