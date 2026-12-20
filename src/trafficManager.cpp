@@ -121,6 +121,18 @@ void trafficManager::networkParser()
 
     // Construct q dynamic array of base class pointers
     count = domainCounts.size();
+
+    // Free any previously allocated memory to prevent leaks
+    if (requests != nullptr)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            delete requests[i];
+        }
+        delete[] requests;
+        requests = nullptr;
+    }
+
     requests = new networkRequest *[count];
 
     int i = 0;
