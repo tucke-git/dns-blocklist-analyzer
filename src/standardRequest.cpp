@@ -23,21 +23,6 @@ standardRequest::~standardRequest()
 {
 }
 
-int standardRequest::getRequestCount() const
-{
-    return requestCount;
-}
-
-std::string standardRequest::getTimestamp() const
-{
-    return timestamp;
-}
-
-std::string standardRequest::getDomain() const
-{
-    return domain;
-}
-
 int standardRequest::calculateThreatScore()
 {
     if (this->getIsBlocked())
@@ -70,12 +55,4 @@ int standardRequest::calculateThreatScore()
         this->threatScore = cappedCount * SAFE_POINTS_PER_REQUEST;
     }
     return this->threatScore;
-}
-int standardRequest::getThreatScore() const
-{
-    return threatScore;
-}
-bool standardRequest::getIsBlocked() const
-{
-    return isBlocked;
 }

@@ -60,28 +60,3 @@ int telemetryRequest::calculateThreatScore()
     }
     return this->threatScore;
 }
-
-int telemetryRequest::getRequestCount() const
-{
-    return requestCount;
-}
-
-string telemetryRequest::getTimestamp() const
-{
-    return timestamp;
-}
-
-string telemetryRequest::getDomain() const
-{
-    return domain;
-}
-
-int telemetryRequest::getThreatScore() const
-{
-    return threatScore;
-}
-
-bool telemetryRequest::getIsBlocked() const
-{
-    return isBlocked;
-}
