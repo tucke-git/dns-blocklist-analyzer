@@ -2,3 +2,6 @@
 data/blocklist_test.txt
 data/traffic_test.txt
 dns-analyzer
+data/blocklist.txt
+data/traffic.txt
+data/
