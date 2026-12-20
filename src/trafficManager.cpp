@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <limits>
 
 trafficManager::trafficManager()
 {
@@ -18,15 +19,23 @@ void trafficManager::blocklistLoader()
     std::cin >> blocklist;
     std::ifstream file(blocklist);
 
-    // Force a valid input
+    // Force a valid input, with max 3 attempts before exiting
+    int retries = 0;
+    const int maxRetries = 3;
     while (!file)
     {
         std::cout << "Failed to open: " << blocklist << std::endl;
+        if (retries >= maxRetries - 1)
+        {
+            std::cout << "Too many invalid attempts. Exiting." << std::endl;
+            exit(1);
+        }
         std::cout << "Enter a valid blocklist file path: ";
         file.clear();
         blocklist = "";
         std::cin >> blocklist;
         file.open(blocklist);
+        retries++;
     }
 
     // Store the validated filename for later use (e.g. appending domains)
@@ -55,15 +64,23 @@ void trafficManager::logLoader()
     std::cin >> traffic_log;
     std::ifstream file(traffic_log);
 
-    // Force a valid input
+    // Force a valid input, with max 3 attempts before exiting
+    int retries = 0;
+    const int maxRetries = 3;
     while (!file)
     {
         std::cout << "Failed to open: " << traffic_log << std::endl;
+        if (retries >= maxRetries - 1)
+        {
+            std::cout << "Too many invalid attempts. Exiting." << std::endl;
+            exit(1);
+        }
         file.clear();
         traffic_log = "";
         std::cout << "Enter a valid traffic log file path: ";
         std::cin >> traffic_log;
         file.open(traffic_log);
+        retries++;
     }
 
     std::string currentLine;
@@ -282,12 +299,20 @@ void trafficManager::displayThreats(const std::string &level1, const std::string
 
     std::cout << "How many threats would you like to view? ";
 
-    // Force valid input
+    // Force valid input, with max 3 attempts before exiting
+    int retries = 0;
+    const int maxRetries = 3;
     while (!(std::cin >> threatCount) || threatCount < 1)
     {
         std::cout << "Please enter a valid number: ";
         std::cin.clear();
-        std::cin.ignore(1000, '\n');
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        retries++;
+        if (retries >= maxRetries)
+        {
+            std::cout << "Too many invalid attempts. Exiting." << std::endl;
+            exit(1);
+        }
     }
 
     // Count how many matching threats exist
@@ -343,6 +368,9 @@ void trafficManager::displayThreats(const std::string &level1, const std::string
 
         std::cout << "Action: [A]ppend to Blocklist | [S]kip | [Q]uit Review:\n" << std::endl;
 
+        // Loop until valid action or max retries reached
+        int actionRetries = 0;
+        const int maxActionRetries = 3;
         while (true)
         {
             std::cin >> actionChoice;
@@ -352,6 +380,12 @@ void trafficManager::displayThreats(const std::string &level1, const std::string
                 break;
             }
             std::cout << "Enter a valid option: A(Append) // S(Skip) // Q(Quit)\n";
+            actionRetries++;
+            if (actionRetries >= maxActionRetries)
+            {
+                std::cout << "Too many invalid attempts. Exiting." << std::endl;
+                exit(1);
+            }
         }
 
         if (actionChoice == "A" || actionChoice == "a")
