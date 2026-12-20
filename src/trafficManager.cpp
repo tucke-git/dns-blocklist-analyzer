@@ -11,15 +11,16 @@ trafficManager::trafficManager()
     requests = nullptr;
 }
 
-// Loads the tracking blocklist into vector
-void trafficManager::blocklistLoader()
+// Loads the tracking blocklist into vector. Returns true on success, false if
+// the file could not be opened after all retries.
+bool trafficManager::blocklistLoader()
 {
     std::string blocklist;
     std::cout << "Enter file name of your DNS blocklist including the extension: " << std::endl;
     std::cin >> blocklist;
     std::ifstream file(blocklist);
 
-    // Force a valid input, with max 3 attempts before exiting
+    // Force a valid input, with max 3 attempts before giving up
     int retries = 0;
     const int maxRetries = 3;
     while (!file)
@@ -27,10 +28,16 @@ void trafficManager::blocklistLoader()
         std::cout << "Failed to open: " << blocklist << std::endl;
         if (retries >= maxRetries - 1)
         {
-            std::cout << "Too many invalid attempts. Exiting." << std::endl;
-            exit(1);
+            std::cout << "Too many invalid attempts. Giving up on blocklist." << std::endl;
+            return false;
         }
         std::cout << "Enter a valid blocklist file path: ";
+        // Distinguish a true end-of-input from a bad entry
+        if (std::cin.eof())
+        {
+            std::cout << "\nNo more input available. Giving up on blocklist." << std::endl;
+            return false;
+        }
         file.clear();
         blocklist = "";
         std::cin >> blocklist;
@@ -54,17 +61,19 @@ void trafficManager::blocklistLoader()
     {
         std::cout << "No data message: Blocklist is empty.\n";
     }
+    return true;
 }
 
-// Loads the log file into a vector
-void trafficManager::logLoader()
+// Loads the log file into a vector. Returns true on success, false if the file
+// could not be opened after all retries.
+bool trafficManager::logLoader()
 {
     std::string traffic_log;
     std::cout << "Enter the file name of your DNS log including the extension: " << std::endl;
     std::cin >> traffic_log;
     std::ifstream file(traffic_log);
 
-    // Force a valid input, with max 3 attempts before exiting
+    // Force a valid input, with max 3 attempts before giving up
     int retries = 0;
     const int maxRetries = 3;
     while (!file)
@@ -72,8 +81,14 @@ void trafficManager::logLoader()
         std::cout << "Failed to open: " << traffic_log << std::endl;
         if (retries >= maxRetries - 1)
         {
-            std::cout << "Too many invalid attempts. Exiting." << std::endl;
-            exit(1);
+            std::cout << "Too many invalid attempts. Giving up on traffic log." << std::endl;
+            return false;
+        }
+        // Distinguish a true end-of-input from a bad entry
+        if (std::cin.eof())
+        {
+            std::cout << "\nNo more input available. Giving up on traffic log." << std::endl;
+            return false;
         }
         file.clear();
         traffic_log = "";
@@ -96,6 +111,7 @@ void trafficManager::logLoader()
     {
         std::cout << "No data message: Log file is empty.\n";
     }
+    return true;
 }
 
 // Parse the raw log lines into a dynamically allocated array of base class
@@ -299,12 +315,18 @@ void trafficManager::displayThreats(const std::string &level1, const std::string
 
     std::cout << "How many threats would you like to view? ";
 
-    // Force valid input, with max 3 attempts before exiting
+    // Force valid input, with max 3 attempts before giving up
     int retries = 0;
     const int maxRetries = 3;
     while (!(std::cin >> threatCount) || threatCount < 1)
     {
         std::cout << "Please enter a valid number: ";
+        // Distinguish a true end-of-input from a bad entry
+        if (std::cin.eof())
+        {
+            std::cout << "\nNo more input available. Exiting." << std::endl;
+            exit(1);
+        }
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
         retries++;
@@ -378,6 +400,12 @@ void trafficManager::displayThreats(const std::string &level1, const std::string
                 actionChoice == "Q" || actionChoice == "q")
             {
                 break;
+            }
+            // Distinguish a true end-of-input from a bad entry
+            if (std::cin.eof())
+            {
+                std::cout << "\nNo more input available. Exiting review." << std::endl;
+                return;
             }
             std::cout << "Enter a valid option: A(Append) // S(Skip) // Q(Quit)\n";
             actionRetries++;

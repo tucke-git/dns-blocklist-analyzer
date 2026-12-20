@@ -20,18 +20,26 @@ int main()
                   << "Enter Your Choice: " << std::endl;
         int maxRetries = 3;
         int retries = 0;
+        bool validInput = false;
         while (retries < maxRetries)
         {
             if (std::cin >> programChoice && programChoice >= 1 && programChoice <= 6)
             {
+                validInput = true;
                 break; // Valid input
+            }
+            // Distinguish a true end-of-input from a bad entry
+            if (std::cin.eof())
+            {
+                std::cout << "\nNo more input available. Exiting." << std::endl;
+                return 1;
             }
             std::cout << "Enter a valid choice (1, 2, 3, 4, 5, 6): ";
             std::cin.clear();
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n'); // Skip entire line
             retries++;
         }
-        if (retries == maxRetries)
+        if (!validInput)
         {
             std::cout << "Too many invalid attempts. Exiting." << std::endl;
             return 1;
@@ -57,8 +65,14 @@ int main()
 
         // Main function order
         trafficManager analyzer;
-        analyzer.blocklistLoader();
-        analyzer.logLoader();
+        if (!analyzer.blocklistLoader())
+        {
+            return 1;
+        }
+        if (!analyzer.logLoader())
+        {
+            return 1;
+        }
         analyzer.networkParser();
         analyzer.crossReference();
         analyzer.rankThreat();

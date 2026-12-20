@@ -31,13 +31,13 @@ class trafficManager
     // returns *this reference
     trafficManager &operator=(const trafficManager &other);
 
-    // Prompts for and reads the DNS blocklist file into blocklistVector; takes no
-    // parameters and returns nothing
-    void blocklistLoader();
+    // Prompts for and reads the DNS blocklist file into blocklistVector; returns
+    // true on success, false if the file could not be opened after all retries
+    bool blocklistLoader();
 
-    // Prompts for and reads the DNS traffic log file into LogLines; takes no
-    // parameters and returns nothing
-    void logLoader();
+    // Prompts for and reads the DNS traffic log file into LogLines; returns
+    // true on success, false if the file could not be opened after all retries
+    bool logLoader();
 
     // Parses raw log lines and allocates polymorphic request objects into array
     // q; takes no parameters and returns nothing
