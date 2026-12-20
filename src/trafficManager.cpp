@@ -29,6 +29,9 @@ void trafficManager::blocklistLoader()
         file.open(blocklist);
     }
 
+    // Store the validated filename for later use (e.g. appending domains)
+    blocklistFile = blocklist;
+
     // Load the blocklist into a vector
     std::string currentLine;
     while (std::getline(file, currentLine))
@@ -185,21 +188,11 @@ void trafficManager::rankThreat()
 
 // This will be called to append current object domain to the blocklist they
 // provide
-void trafficManager::appendDomain(std::string &blocklist, const std::string &domain)
+void trafficManager::appendDomain(const std::string &domain)
 {
-    std::ofstream file(blocklist, std::ios::app);
+    std::ofstream file(blocklistFile, std::ios::app);
 
-    while (!file)
-    {
-        std::cout << "Failed to open: " << blocklist << std::endl;
-        file.clear();
-        blocklist = "";
-        std::cout << "Enter a valid blocklist file path: ";
-        std::cin >> blocklist;
-        file.open(blocklist);
-    }
-
-    if (!needsNewLine(blocklist))
+    if (!needsNewLine(blocklistFile))
     {
         file << domain << '\n';
     }
@@ -208,7 +201,7 @@ void trafficManager::appendDomain(std::string &blocklist, const std::string &dom
         file << '\n' << domain << '\n';
     }
     file.close();
-    std::cout << domain << " has been appended to: " << blocklist << '\n' << std::endl;
+    std::cout << domain << " has been appended to: " << blocklistFile << '\n' << std::endl;
 }
 
 // Check if the blocklist already has a newline at EOF
@@ -341,10 +334,7 @@ void trafficManager::displayThreats(const std::string &level1, const std::string
             }
             else
             {
-                std::string blocklistFile;
-                std::cout << "Which file would you like to add the rule to? ";
-                std::cin >> blocklistFile;
-                appendDomain(blocklistFile, requests[i]->getDomain());
+                appendDomain(requests[i]->getDomain());
                 requests[i]->flagAsBlocked();
             }
         }
