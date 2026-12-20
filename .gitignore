@@ -1,4 +1,5 @@
 .DS_Store
+build/
 data/blocklist_test.txt
 data/traffic_test.txt
 dns-analyzer

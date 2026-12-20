@@ -55,14 +55,15 @@ Lines that don't match this format are skipped.
 
 ## Build & Run
 
-Requires `g++` (C++11 or newer).
+Requires CMake (3.16 or newer) and a C++11 compiler.
 
 ```bash
-# Build
-g++ -std=c++11 -Wall -Wextra src/*.cpp -o dns-analyzer
+# Configure and build (creates a build/ directory)
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
 
 # Run
-./dns-analyzer
+./build/dns-analyzer
 ```
 
 ### Using the Menu
