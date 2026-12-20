@@ -1,0 +1,4 @@
+.DS_Store
+data/blocklist_test.txt
+data/traffic_test.txt
+dns-analyzer
