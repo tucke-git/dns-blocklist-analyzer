@@ -1,21 +1,11 @@
 #include "trafficManager.h"
+#include "logParser.h"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <limits>
 #include <memory>
 #include <unordered_map>
-
-namespace
-{
-void stripTrailingCR(std::string &line)
-{
-    if (!line.empty() && line.back() == '\r')
-    {
-        line.pop_back();
-    }
-}
-} // namespace
 
 // Loads the tracking blocklist into blocklistSet. Returns true on success, false if
 // the file could not be opened after all retries.
@@ -128,7 +118,41 @@ void trafficManager::networkParser()
     };
     std::unordered_map<std::string, DomainStats> domainStats;
 
-    bool hasLines = false;
+    // Detect if file is completely empty before format sniffing
+    if (file.peek() == std::ifstream::traits_type::eof())
+    {
+        std::cout << "No data message: Log file is empty.\n";
+        requests.clear();
+        return;
+    }
+
+    std::unique_ptr<LogParser> parser = detectLogParser(file);
+    if (!parser)
+    {
+        bool hasNonEmptyLine = false;
+        std::string checkLine;
+        while (std::getline(file, checkLine))
+        {
+            stripTrailingCR(checkLine);
+            if (!checkLine.empty())
+            {
+                hasNonEmptyLine = true;
+                break;
+            }
+        }
+        if (!hasNonEmptyLine)
+        {
+            std::cout << "No data message: Log file is empty.\n";
+        }
+        else
+        {
+            std::cout << "Warning: Unrecognized log format in " << logFile << ".\n";
+        }
+        requests.clear();
+        return;
+    }
+    std::cout << "Detected log format: " << parser->name() << '\n';
+
     std::string currentLine;
     while (std::getline(file, currentLine))
     {
@@ -137,39 +161,22 @@ void trafficManager::networkParser()
         {
             continue;
         }
-        hasLines = true;
 
-        // Expect format: <timestamp> | <field> | <domain>
-        std::size_t firstPipe = currentLine.find('|');
-        if (firstPipe == std::string::npos || firstPipe < 2 || currentLine[firstPipe - 1] != ' ' ||
-            firstPipe + 1 >= currentLine.length() || currentLine[firstPipe + 1] != ' ')
-        {
-            continue;
-        }
-
-        std::size_t secondPipe = currentLine.find('|', firstPipe + 2);
-        if (secondPipe == std::string::npos || secondPipe < firstPipe + 4 || currentLine[secondPipe - 1] != ' ' ||
-            secondPipe + 2 >= currentLine.length() || currentLine[secondPipe + 1] != ' ')
-        {
-            continue;
-        }
-
-        std::string timestamp = currentLine.substr(0, firstPipe - 1);
-        std::string domain = currentLine.substr(secondPipe + 2);
-        if (domain.empty())
+        ParsedEntry entry;
+        if (!parser->parseLine(currentLine, entry))
         {
             continue;
         }
 
         // Single O(1) average hash-map lookup updates both count and latest timestamp
-        DomainStats &stats = domainStats[domain];
+        DomainStats &stats = domainStats[entry.domain];
         stats.count++;
-        stats.latestTimestamp = std::move(timestamp);
+        stats.latestTimestamp = std::move(entry.timestamp);
     }
 
-    if (!hasLines)
+    if (domainStats.empty())
     {
-        std::cout << "No data message: Log file is empty.\n";
+        std::cout << "No DNS query entries found in log file.\n";
     }
 
     // Clear any previously stored requests (unique_ptr automatically frees them)

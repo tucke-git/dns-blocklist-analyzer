@@ -38,6 +38,22 @@ You can grab a real list from [HaGeZi's DNS Blocklists](https://github.com/hagez
 
 ### Traffic Log (`.txt` / `.log`)
 
+The analyzer **auto-detects** the log format from the file contents. Currently supported formats:
+
+#### 1. Raspberry Pi OS — Pi-hole / `dnsmasq` (`pihole.log`)
+
+Supports both classic syslog timestamps (Pi-hole v5 / Debian `dnsmasq`) and ISO-style timestamps (Pi-hole v6 / `pihole-FTL`):
+
+```text
+Nov 23 14:00:04 dnsmasq[1234]: query[A] example.com from 192.168.1.50
+Dec  1 08:05:12 raspberrypi dnsmasq[567]: query[AAAA] analytics.example.net from 192.168.1.50
+2026-01-15 10:23:45.123 pihole-FTL[890]: query[HTTPS] telemetry.example.com from 127.0.0.1
+```
+
+Only `query[...]` lines are counted (lines such as `forwarded`, `reply`, `cached`, and `gravity blocked` are skipped to avoid double-counting). Domains are lowercased and any trailing `.` is stripped before matching against the blocklist and tracker keywords.
+
+#### 2. Pipe-Delimited Log
+
 Each line needs two `|` separators with **single spaces around them**, putting the timestamp first and the domain last:
 
 ```text
@@ -51,7 +67,7 @@ Example:
 2026-01-15 10:24:02 | QUERY | example.org
 ```
 
-Lines that don't match this format are skipped.
+Lines that don't match the detected format are skipped.
 
 ## Build & Run
 
@@ -61,6 +77,9 @@ Requires CMake (3.16 or newer) and a C++14 compiler.
 # Configure and build (creates a build/ directory)
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
+
+# Run unit tests
+ctest --test-dir build --output-on-failure
 
 # Run
 ./build/dns-analyzer
@@ -89,9 +108,12 @@ What would you like to do today:
 .
 ├── src/
 │   ├── main.cpp                   # Menu and program flow
-│   ├── trafficManager.h / .cpp    # File loading, parsing, sorting, and interactive review
+│   ├── logParser.h / .cpp         # Auto-detected log parsers (Pipe-delimited, Pi-hole / dnsmasq)
+│   ├── trafficManager.h / .cpp    # File loading, aggregation, sorting, and interactive review
 │   ├── networkRequest.h / .cpp    # Base class for DNS requests
 │   ├── standardRequest.h / .cpp   # Scoring for normal and unknown domains
 │   └── telemetryRequest.h / .cpp  # Scoring for tracker and telemetry domains
+├── tests/
+│   └── logParser_test.cpp         # Unit tests for log parsers and format auto-detection
 └── README.md
 ```
