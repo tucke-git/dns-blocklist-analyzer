@@ -16,12 +16,13 @@ class telemetryRequest : public networkRequest
 
     // Calculates weighted threatScore for telemetry traffic; takes no parameters
     // and returns integer threatScore
-    virtual int calculateThreatScore();
+    int calculateThreatScore() override;
 
     // Virtual destructor; takes no parameters and returns nothing
-    virtual ~telemetryRequest();
+    ~telemetryRequest() override;
 
-    // Create the logic to copy
+    // Returns a deep copy of this telemetryRequest
+    std::unique_ptr<networkRequest> clone() const override;
 };
 
 #endif

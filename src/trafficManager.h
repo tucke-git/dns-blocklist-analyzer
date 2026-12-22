@@ -6,6 +6,7 @@
 #include "telemetryRequest.h"
 #include <fstream>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -15,21 +16,23 @@ class trafficManager
     std::vector<std::string> blocklistVector;
     std::vector<std::string> LogLines;
     std::string blocklistFile;
-    int count = 0;
-    // Dynamic array of base class pointers to networkRequest objects
-    networkRequest **requests = nullptr;
+    // Owning vector of smart pointers to polymorphic networkRequest objects
+    std::vector<std::unique_ptr<networkRequest>> requests;
 
   public:
-    // Default constructor; intitializes empty log state, takes no parameters
-    trafficManager();
+    // Default constructor; initializes empty log state, takes no parameters
+    trafficManager() = default;
 
-    // Copy constructor; deep-copies dynamic request array from another
-    // trafficManager, returns nothing
+    // Copy constructor; deep-copies requests vector from another trafficManager
     trafficManager(const trafficManager &other);
 
-    // Overloaded assignment operator; deep-copies another trafficManager safely,
+    // Copy assignment operator; deep-copies another trafficManager safely,
     // returns *this reference
     trafficManager &operator=(const trafficManager &other);
+
+    // Move constructor and move assignment operator (defaulted because unique_ptr is movable)
+    trafficManager(trafficManager &&other) noexcept = default;
+    trafficManager &operator=(trafficManager &&other) noexcept = default;
 
     // Prompts for and reads the DNS blocklist file into blocklistVector; returns
     // true on success, false if the file could not be opened after all retries
@@ -63,9 +66,8 @@ class trafficManager
     // returns bool
     bool needsNewLine(const std::string &blocklist);
 
-    // Destructor frees all dynamically allocated request objects and array q,
-    // takes no parameters and returns nothing
-    ~trafficManager();
+    // Destructor; unique_ptr and std::vector automatically free all memory
+    ~trafficManager() = default;
 
   private:
     void reviewTelemetryThreats();
@@ -74,10 +76,6 @@ class trafficManager
     void reviewSafeRequests();
     void displayThreats(const std::string &level1, const std::string &level2, const std::string &headerPrefix,
                         const std::string &headerSuffix, bool allowActions);
-
-    // Allocates a deep copy of a single networkRequest and returns the new pointer; takes const reference to source
-    // request, returns networkRequest pointer
-    networkRequest *copyRequest(const networkRequest &other);
 };
 
 #endif

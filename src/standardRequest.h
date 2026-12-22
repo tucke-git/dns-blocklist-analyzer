@@ -15,10 +15,13 @@ class standardRequest : public networkRequest
 
     // Calculates threat score for standard traffic; takes no parameters and
     // returns integer threatScore
-    virtual int calculateThreatScore();
+    int calculateThreatScore() override;
 
     // Virtual destructor; takes no parameters and returns nothing
-    virtual ~standardRequest();
+    ~standardRequest() override;
+
+    // Returns a deep copy of this standardRequest
+    std::unique_ptr<networkRequest> clone() const override;
 };
 
 #endif

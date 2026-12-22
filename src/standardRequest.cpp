@@ -23,6 +23,11 @@ standardRequest::~standardRequest()
 {
 }
 
+std::unique_ptr<networkRequest> standardRequest::clone() const
+{
+    return std::make_unique<standardRequest>(*this);
+}
+
 int standardRequest::calculateThreatScore()
 {
     if (this->getIsBlocked())

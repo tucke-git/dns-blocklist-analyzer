@@ -24,6 +24,11 @@ telemetryRequest::~telemetryRequest()
 {
 }
 
+std::unique_ptr<networkRequest> telemetryRequest::clone() const
+{
+    return std::make_unique<telemetryRequest>(*this);
+}
+
 int telemetryRequest::calculateThreatScore()
 {
     if (this->getIsBlocked())

@@ -2,6 +2,7 @@
 #define NETWORKREQUEST_H
 
 #include <iostream>
+#include <memory>
 #include <string>
 
 // Base Class
@@ -33,6 +34,9 @@ public:
 
   // Virtual destructor; takes no parameters and returns nothing
   virtual ~networkRequest();
+
+  // Returns a deep copy of the derived request object wrapped in a unique_ptr
+  virtual std::unique_ptr<networkRequest> clone() const = 0;
 
   // Returns the number of pings recorded for this domain; takes no parameters
   virtual int getRequestCount() const;

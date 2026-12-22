@@ -55,7 +55,7 @@ Lines that don't match this format are skipped.
 
 ## Build & Run
 
-Requires CMake (3.16 or newer) and a C++11 compiler.
+Requires CMake (3.16 or newer) and a C++14 compiler.
 
 ```bash
 # Configure and build (creates a build/ directory)

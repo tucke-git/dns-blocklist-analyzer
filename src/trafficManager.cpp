@@ -3,13 +3,7 @@
 #include <fstream>
 #include <iostream>
 #include <limits>
-
-trafficManager::trafficManager()
-{
-    // Reset
-    count = 0;
-    requests = nullptr;
-}
+#include <memory>
 
 // Loads the tracking blocklist into vector. Returns true on success, false if
 // the file could not be opened after all retries.
@@ -114,9 +108,7 @@ bool trafficManager::logLoader()
     return true;
 }
 
-// Parse the raw log lines into a dynamically allocated array of base class
-// pointers to network requests Parse the raw log lines into a dynamically
-// allocated array of base class pointers to network requests
+// Parse the raw log lines into a vector of unique_ptrs to polymorphic networkRequest objects
 void trafficManager::networkParser()
 {
     std::map<std::string, int> domainCounts;
@@ -152,32 +144,18 @@ void trafficManager::networkParser()
         timestamps[domain] = timestamp;
     }
 
-    // Construct q dynamic array of base class pointers
-    count = domainCounts.size();
+    // Clear any previously stored requests (unique_ptr automatically frees them)
+    requests.clear();
+    requests.reserve(domainCounts.size());
 
-    // Free any previously allocated memory to prevent leaks
-    if (requests != nullptr)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            delete requests[i];
-        }
-        delete[] requests;
-        requests = nullptr;
-    }
+    const std::vector<std::string> trackerKeywords = {"telemetry", "metrics", "analytics", "tracker",     "tracking",
+                                                      "beacon",    "pixel",   "adservice", "doubleclick", "crashlytics"};
 
-    requests = new networkRequest *[count];
-
-    int i = 0;
     for (auto const &pair : domainCounts)
     {
         std::string domain = pair.first;
         int requestCount = pair.second;
         std::string timestamp = timestamps[domain];
-
-        // Make the class objects based on the rule
-        std::vector<std::string> trackerKeywords = {"telemetry", "metrics", "analytics", "tracker",     "tracking",
-                                                    "beacon",    "pixel",   "adservice", "doubleclick", "crashlytics"};
 
         bool isTracker = false;
         // Classify
@@ -193,13 +171,12 @@ void trafficManager::networkParser()
         // Creating either telemetry or standard based on findings
         if (isTracker)
         {
-            requests[i] = new telemetryRequest(domain, timestamp, requestCount);
+            requests.push_back(std::make_unique<telemetryRequest>(domain, timestamp, requestCount));
         }
         else
         {
-            requests[i] = new standardRequest(domain, timestamp, requestCount);
+            requests.push_back(std::make_unique<standardRequest>(domain, timestamp, requestCount));
         }
-        i++;
     }
 }
 
@@ -207,28 +184,29 @@ void trafficManager::networkParser()
 void trafficManager::crossReference()
 {
     // Check if the domain is in the blocklist
-    for (int i = 0; i < count; i++)
+    for (const auto &req : requests)
     {
         for (std::size_t j = 0; j < blocklistVector.size(); j++)
         {
-            if (requests[i]->getDomain() == blocklistVector[j])
+            if (req->getDomain() == blocklistVector[j])
             {
-                requests[i]->flagAsBlocked();
+                req->flagAsBlocked();
                 break;
             }
         }
         // Before restarting the loop also calculate threat score
-        requests[i]->calculateThreatScore();
+        req->calculateThreatScore();
     }
 }
 
 // Rank the threats
 void trafficManager::rankThreat()
 {
-    // Sort q with custom rule
-    // The highest threat scores will come first q[0]
-    std::sort(requests, requests + count,
-              [](networkRequest *a, networkRequest *b) { return a->getThreatScore() > b->getThreatScore(); });
+    // Sort requests with custom rule: highest threat scores come first (requests[0])
+    std::sort(requests.begin(), requests.end(),
+              [](const std::unique_ptr<networkRequest> &a, const std::unique_ptr<networkRequest> &b) {
+                  return a->getThreatScore() > b->getThreatScore();
+              });
 }
 
 // This will be called to append current object domain to the blocklist they
@@ -339,9 +317,9 @@ void trafficManager::displayThreats(const std::string &level1, const std::string
 
     // Count how many matching threats exist
     int actualAvailable = 0;
-    for (int i = 0; i < count; i++)
+    for (const auto &req : requests)
     {
-        if (requests[i]->getThreatLevel() == level1 || (!level2.empty() && requests[i]->getThreatLevel() == level2))
+        if (req->getThreatLevel() == level1 || (!level2.empty() && req->getThreatLevel() == level2))
         {
             actualAvailable++;
         }
@@ -371,7 +349,7 @@ void trafficManager::displayThreats(const std::string &level1, const std::string
 
     // To show properly how many threats have been displayed so far
     int displayed = 0;
-    for (int i = 0; displayed < threatCount && i < count; i++)
+    for (std::size_t i = 0; displayed < threatCount && i < requests.size(); i++)
     {
         if (requests[i]->getThreatLevel() != level1 && (level2.empty() || requests[i]->getThreatLevel() != level2))
         {
@@ -464,90 +442,36 @@ void trafficManager::reviewSafeRequests()
     displayThreats("SAFE", "", "SAFE REQUESTS", "", true);
 }
 
-// Free Memory
-trafficManager::~trafficManager()
-{
-    // Delete individual objects then the array
-    for (int i = 0; i < count; i++)
-    {
-        delete requests[i];
-    }
-    delete[] requests;
-}
-
 // Copy Constructor Implementation
 trafficManager::trafficManager(const trafficManager &other)
+    : blocklistVector(other.blocklistVector), LogLines(other.LogLines), blocklistFile(other.blocklistFile)
 {
-    count = other.count;
-    blocklistVector = other.blocklistVector;
-    LogLines = other.LogLines;
-
-    requests = new networkRequest *[count];
-    for (int i = 0; i < count; i++)
+    requests.reserve(other.requests.size());
+    for (const auto &req : other.requests)
     {
-        requests[i] = copyRequest(*other.requests[i]);
+        requests.push_back(req->clone());
     }
 }
 
-// Overloaded assignment operator
+// Copy Assignment Operator Implementation
 trafficManager &trafficManager::operator=(const trafficManager &other)
 {
     if (this == &other)
     {
         return *this;
     }
-    // Clean up the old memory first
-    for (int i = 0; i < count; i++)
+
+    // Build the deep copy first so this object stays valid if anything throws
+    std::vector<std::unique_ptr<networkRequest>> copiedRequests;
+    copiedRequests.reserve(other.requests.size());
+    for (const auto &req : other.requests)
     {
-        delete requests[i];
+        copiedRequests.push_back(req->clone());
     }
-    delete[] requests;
-    // Copy the new memory
-    count = other.count;
+
     blocklistVector = other.blocklistVector;
     LogLines = other.LogLines;
-
-    requests = new networkRequest *[count];
-    for (int i = 0; i < count; i++)
-    {
-        requests[i] = copyRequest(*other.requests[i]);
-    }
+    blocklistFile = other.blocklistFile;
+    requests = std::move(copiedRequests);
     return *this;
-}
-
-// Helper function to clone a single request object, avoiding duplicate logic in Rule of Three
-networkRequest *trafficManager::copyRequest(const networkRequest &other)
-{
-    // Identify the concrete type by checking domain keywords (same logic as parser)
-    std::vector<std::string> trackerKeywords = {"telemetry", "metrics", "analytics", "tracker",     "tracking",
-                                                "beacon",    "pixel",   "adservice", "doubleclick", "crashlytics"};
-
-    bool isTracker = false;
-    for (std::size_t k = 0; k < trackerKeywords.size(); k++)
-    {
-        if (other.getDomain().find(trackerKeywords[k]) != std::string::npos)
-        {
-            isTracker = true;
-            break;
-        }
-    }
-
-    networkRequest *newReq = nullptr;
-    if (isTracker)
-    {
-        newReq = new telemetryRequest(other.getDomain(), other.getTimestamp(), other.getRequestCount());
-    }
-    else
-    {
-        newReq = new standardRequest(other.getDomain(), other.getTimestamp(), other.getRequestCount());
-    }
-
-    // Restore mutable state that isn't part of the constructor arguments
-    if (other.getIsBlocked())
-    {
-        newReq->flagAsBlocked();
-    }
-    newReq->calculateThreatScore();
-
-    return newReq;
 }
