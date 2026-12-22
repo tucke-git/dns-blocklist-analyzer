@@ -279,18 +279,19 @@ void trafficManager::appendDomain(const std::string &domain)
 // If new line is needed returns true
 bool trafficManager::needsNewLine(const std::string &blocklist)
 {
-    std::ifstream file(blocklist);
+    std::ifstream file(blocklist, std::ios::binary | std::ios::ate);
     if (!file)
     {
-        std::cout << "Failed to open: " << blocklist;
+        std::cout << "Blocklist file failed to open." << '\n';
         return false;
     }
-    char ch;
-    char lastChar = '\n';
-    while (file.get(ch))
+    if (file.tellg() <= 0)
     {
-        lastChar = ch;
+        return false;
     }
+    file.seekg(-1, std::ios::end);
+    char lastChar = '\n';
+    file.get(lastChar);
     return lastChar != '\n';
 }
 
