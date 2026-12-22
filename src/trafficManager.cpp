@@ -183,8 +183,9 @@ void trafficManager::networkParser()
     requests.clear();
     requests.reserve(domainStats.size());
 
-    const std::vector<std::string> trackerKeywords = {"telemetry", "metrics", "analytics", "tracker",     "tracking",
-                                                      "beacon",    "pixel",   "adservice", "doubleclick", "crashlytics"};
+    const std::vector<std::string> trackerKeywords = {"telemetry",   "metrics",    "analytics", "tracker",
+                                                      "tracking",    "beacon",     "pixel",     "adservice",
+                                                      "doubleclick", "crashlytics"};
 
     for (auto &pair : domainStats)
     {
@@ -205,11 +206,13 @@ void trafficManager::networkParser()
         // Creating either telemetry or standard based on findings
         if (isTracker)
         {
-            requests.push_back(std::make_unique<telemetryRequest>(domain, std::move(stats.latestTimestamp), stats.count));
+            requests.push_back(
+                std::make_unique<telemetryRequest>(domain, std::move(stats.latestTimestamp), stats.count));
         }
         else
         {
-            requests.push_back(std::make_unique<standardRequest>(domain, std::move(stats.latestTimestamp), stats.count));
+            requests.push_back(
+                std::make_unique<standardRequest>(domain, std::move(stats.latestTimestamp), stats.count));
         }
     }
 }
@@ -234,9 +237,8 @@ void trafficManager::rankThreat()
 {
     // Sort requests with custom rule: highest threat scores come first (requests[0])
     std::sort(requests.begin(), requests.end(),
-              [](const std::unique_ptr<networkRequest> &a, const std::unique_ptr<networkRequest> &b) {
-                  return a->getThreatScore() > b->getThreatScore();
-              });
+              [](const std::unique_ptr<networkRequest> &a, const std::unique_ptr<networkRequest> &b)
+              { return a->getThreatScore() > b->getThreatScore(); });
 }
 
 // This will be called to append current object domain to the blocklist they
@@ -478,16 +480,10 @@ void trafficManager::reviewUnknownThreats()
 }
 
 // Only prints the statistics for threats marked blocked
-void trafficManager::reviewBlockedThreats()
-{
-    displayThreats("BLOCKED", "", "BLOCKED REQUESTS", "", false);
-}
+void trafficManager::reviewBlockedThreats() { displayThreats("BLOCKED", "", "BLOCKED REQUESTS", "", false); }
 
 // Review objects marked safe
-void trafficManager::reviewSafeRequests()
-{
-    displayThreats("SAFE", "", "SAFE REQUESTS", "", true);
-}
+void trafficManager::reviewSafeRequests() { displayThreats("SAFE", "", "SAFE REQUESTS", "", true); }
 
 // Copy Constructor Implementation
 trafficManager::trafficManager(const trafficManager &other)

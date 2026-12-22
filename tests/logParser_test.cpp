@@ -57,7 +57,8 @@ void testPiHoleClassicSyslog()
     check(entry.domain == "example.com", "PiHole classic domain");
 
     // Single-digit day with double space + optional hostname + query[AAAA]
-    const std::string qAAAA = "Dec  1 08:05:12 raspberrypi dnsmasq[567]: query[AAAA] analytics.example.net from 192.168.1.50";
+    const std::string qAAAA =
+        "Dec  1 08:05:12 raspberrypi dnsmasq[567]: query[AAAA] analytics.example.net from 192.168.1.50";
     check(parser.parseLine(qAAAA, entry), "PiHole single-digit day with hostname");
     check(entry.timestamp == "Dec  1 08:05:12", "PiHole single-digit day timestamp");
     check(entry.domain == "analytics.example.net", "PiHole single-digit day domain");
@@ -84,7 +85,8 @@ void testPiHoleV6IsoTimestamps()
     check(entry.timestamp == "2026-01-15 10:23:45.123", "PiHole v6 ISO space+frac timestamp");
     check(entry.domain == "example.com", "PiHole v6 ISO space+frac domain");
 
-    const std::string isoTz = "2026-01-15T10:23:45+00:00 pihole-FTL[890]: query[A] telemetry.example.com from 127.0.0.1";
+    const std::string isoTz =
+        "2026-01-15T10:23:45+00:00 pihole-FTL[890]: query[A] telemetry.example.com from 127.0.0.1";
     check(parser.parseLine(isoTz, entry), "PiHole v6 ISO T+offset");
     check(entry.timestamp == "2026-01-15T10:23:45+00:00", "PiHole v6 ISO T+offset timestamp");
     check(entry.domain == "telemetry.example.com", "PiHole v6 ISO T+offset domain");
@@ -94,7 +96,8 @@ void testPiHoleV6IsoTimestamps()
     check(entry.timestamp == "2026-01-15T10:23:45.654321Z", "PiHole v6 ISO T+frac+Z timestamp");
     check(entry.domain == "metrics.example.net", "PiHole v6 ISO T+frac+Z domain");
 
-    const std::string isoPlain = "2026-01-15 10:23:45 dnsmasq[42]: query[PTR] 1.1.168.192.in-addr.arpa from 192.168.1.2";
+    const std::string isoPlain =
+        "2026-01-15 10:23:45 dnsmasq[42]: query[PTR] 1.1.168.192.in-addr.arpa from 192.168.1.2";
     check(parser.parseLine(isoPlain, entry), "PiHole v6 ISO plain");
     check(entry.timestamp == "2026-01-15 10:23:45", "PiHole v6 ISO plain timestamp");
 }

@@ -11,23 +11,16 @@ constexpr int HIGH_RISK_TELEMETRY_PING_SCORE = 80; // Points per request for hig
 constexpr int LONG_DOMAIN_BONUS = 300;             // Bonus for unusually long domains
 constexpr int CRITICAL_THRESHOLD = 2500;           // Score threshold for critical classification
 
-telemetryRequest::telemetryRequest()
-{
-}
+telemetryRequest::telemetryRequest() {}
 
 telemetryRequest::telemetryRequest(string domain, string timestamp, int requestCount)
     : networkRequest(domain, timestamp, requestCount)
 {
 }
 
-telemetryRequest::~telemetryRequest()
-{
-}
+telemetryRequest::~telemetryRequest() {}
 
-std::unique_ptr<networkRequest> telemetryRequest::clone() const
-{
-    return std::make_unique<telemetryRequest>(*this);
-}
+std::unique_ptr<networkRequest> telemetryRequest::clone() const { return std::make_unique<telemetryRequest>(*this); }
 
 int telemetryRequest::calculateThreatScore()
 {

@@ -3,20 +3,11 @@
 
 namespace
 {
-bool isAsciiAlpha(char c)
-{
-    return std::isalpha(static_cast<unsigned char>(c)) != 0;
-}
+bool isAsciiAlpha(char c) { return std::isalpha(static_cast<unsigned char>(c)) != 0; }
 
-bool isAsciiDigit(char c)
-{
-    return std::isdigit(static_cast<unsigned char>(c)) != 0;
-}
+bool isAsciiDigit(char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; }
 
-bool isAsciiSpace(char c)
-{
-    return std::isspace(static_cast<unsigned char>(c)) != 0;
-}
+bool isAsciiSpace(char c) { return std::isspace(static_cast<unsigned char>(c)) != 0; }
 
 // Matches classic syslog timestamp: "Nov 23 14:00:04" or "Dec  1 08:05:12"
 bool extractSyslogTimestamp(const std::string &line, std::string &timestamp)
@@ -238,10 +229,7 @@ void stripTrailingCR(std::string &line)
     }
 }
 
-std::string PipeDelimitedParser::name() const
-{
-    return "Pipe-delimited";
-}
+std::string PipeDelimitedParser::name() const { return "Pipe-delimited"; }
 
 bool PipeDelimitedParser::canDetect(const std::string &line) const
 {
@@ -278,10 +266,7 @@ bool PipeDelimitedParser::parseLine(const std::string &line, ParsedEntry &entry)
     return true;
 }
 
-std::string PiHoleLogParser::name() const
-{
-    return "Pi-hole / dnsmasq (Raspberry Pi OS)";
-}
+std::string PiHoleLogParser::name() const { return "Pi-hole / dnsmasq (Raspberry Pi OS)"; }
 
 bool PiHoleLogParser::canDetect(const std::string &line) const
 {

@@ -10,23 +10,16 @@ constexpr int SUSPICIOUS_STRUCTURE_BONUS = 300; // Bonus for suspicious domain s
 constexpr int SAFE_POINTS_PER_REQUEST = 1;      // Points per request for safe domains
 
 // Default Constructor
-standardRequest::standardRequest()
-{
-}
+standardRequest::standardRequest() {}
 
 standardRequest::standardRequest(string domain, string timestamp, int requestCount)
     : networkRequest(domain, timestamp, requestCount)
 {
 }
 
-standardRequest::~standardRequest()
-{
-}
+standardRequest::~standardRequest() {}
 
-std::unique_ptr<networkRequest> standardRequest::clone() const
-{
-    return std::make_unique<standardRequest>(*this);
-}
+std::unique_ptr<networkRequest> standardRequest::clone() const { return std::make_unique<standardRequest>(*this); }
 
 int standardRequest::calculateThreatScore()
 {
