@@ -3,13 +3,11 @@
 #include <algorithm>
 using namespace std;
 
-// Threat score calculation constants
-constexpr int MAX_REQUEST_COUNT = 100000;       // Clamp to prevent integer overflow
-constexpr int UNKNOWN_THREAT_MULTIPLIER = 15;   // Points per request for unknown threats
-constexpr int SUSPICIOUS_STRUCTURE_BONUS = 300; // Bonus for suspicious domain structure
-constexpr int SAFE_POINTS_PER_REQUEST = 1;      // Points per request for safe domains
+constexpr int MAX_REQUEST_COUNT = 100000;
+constexpr int UNKNOWN_THREAT_MULTIPLIER = 15;
+constexpr int SUSPICIOUS_STRUCTURE_BONUS = 300;
+constexpr int SAFE_POINTS_PER_REQUEST = 1;
 
-// Default Constructor
 standardRequest::standardRequest() {}
 
 standardRequest::standardRequest(string domain, string timestamp, int requestCount)
@@ -30,10 +28,9 @@ int standardRequest::calculateThreatScore()
         return this->threatScore;
     }
 
-    // Clamp request count to prevent integer overflow during multiplication
+    // Cap count to avoid int overflow
     int cappedCount = min(this->requestCount, MAX_REQUEST_COUNT);
 
-    // Checking for suspicious domains
     bool suspiciousStructure = (this->domain.length() > 45 || this->domain.find(".xyz") != string::npos ||
                                 this->domain.find(".top") != string::npos || this->domain.find(".tk") != string::npos);
 
@@ -46,7 +43,6 @@ int standardRequest::calculateThreatScore()
             this->threatScore += SUSPICIOUS_STRUCTURE_BONUS;
         }
     }
-    // 1 Pt per safe ping
     else
     {
         this->level = SAFE;

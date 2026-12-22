@@ -9,8 +9,6 @@ int main()
 
     while (true)
     {
-        // Get users choice and send to the proper function by passing as a parameter
-        // to userChoice
         int programChoice;
         std::cout << '\n' << "--- DNS Blocklist Analyzer ---" << '\n';
         std::cout << "What would you like to do today:" << '\n'
@@ -29,9 +27,8 @@ int main()
             if (std::cin >> programChoice && programChoice >= 1 && programChoice <= 6)
             {
                 validInput = true;
-                break; // Valid input
+                break;
             }
-            // Distinguish a true end-of-input from a bad entry
             if (std::cin.eof())
             {
                 std::cout << "\nNo more input available. Exiting." << std::endl;
@@ -39,7 +36,7 @@ int main()
             }
             std::cout << "Enter a valid choice (1, 2, 3, 4, 5, 6): ";
             std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n'); // Skip entire line
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             retries++;
         }
         if (!validInput)
@@ -47,7 +44,6 @@ int main()
             std::cout << "Too many invalid attempts. Exiting." << std::endl;
             return 1;
         }
-        // Show help menu
         if (programChoice == 6)
         {
             std::cout << "\n--- DNS Blocklist Analyzer ---\n"
@@ -59,14 +55,13 @@ int main()
             continue;
         }
 
-        // Exit program before loading anything into the memory
         if (programChoice == 5)
         {
             std::cout << "Program Ended" << std::endl;
             return 0;
         }
 
-        // Load and analyze files once, then reuse results across menu choices
+        // Load once and reuse across menu choices
         if (!dataLoaded)
         {
             if (!analyzer.blocklistLoader())

@@ -8,8 +8,6 @@
 #include <memory>
 #include <unordered_map>
 
-// Loads the tracking blocklist into blocklistSet. Returns true on success, false if
-// the file could not be opened after all retries.
 bool trafficManager::blocklistLoader()
 {
     std::string blocklist;
@@ -17,7 +15,6 @@ bool trafficManager::blocklistLoader()
     std::getline(std::cin >> std::ws, blocklist);
     std::ifstream file(blocklist);
 
-    // Force a valid input, with max 3 attempts before giving up
     int retries = 0;
     const int maxRetries = 3;
     while (!file)
@@ -29,7 +26,6 @@ bool trafficManager::blocklistLoader()
             return false;
         }
         std::cout << "Enter a valid blocklist file path: ";
-        // Distinguish a true end-of-input from a bad entry
         if (std::cin.eof())
         {
             std::cout << "\nNo more input available. Giving up on blocklist." << std::endl;
@@ -42,10 +38,9 @@ bool trafficManager::blocklistLoader()
         retries++;
     }
 
-    // Store the validated filename for later use (e.g. appending domains)
+    // Save path so appendDomain() can write back to it
     blocklistFile = blocklist;
 
-    // Load the blocklist into a hash set for O(1) average lookup
     blocklistSet.clear();
     std::string currentLine;
     while (std::getline(file, currentLine))
@@ -63,8 +58,6 @@ bool trafficManager::blocklistLoader()
     return true;
 }
 
-// Prompts for and validates the log file path. Returns true on success, false if
-// the file could not be opened after all retries.
 bool trafficManager::logLoader()
 {
     std::string traffic_log;
@@ -72,7 +65,6 @@ bool trafficManager::logLoader()
     std::getline(std::cin >> std::ws, traffic_log);
     std::ifstream file(traffic_log);
 
-    // Force a valid input, with max 3 attempts before giving up
     int retries = 0;
     const int maxRetries = 3;
     while (!file)
@@ -83,7 +75,6 @@ bool trafficManager::logLoader()
             std::cout << "Too many invalid attempts. Giving up on traffic log." << std::endl;
             return false;
         }
-        // Distinguish a true end-of-input from a bad entry
         if (std::cin.eof())
         {
             std::cout << "\nNo more input available. Giving up on traffic log." << std::endl;
@@ -101,7 +92,6 @@ bool trafficManager::logLoader()
     return true;
 }
 
-// Stream logFile line-by-line into a vector of unique_ptrs to polymorphic networkRequest objects
 void trafficManager::networkParser()
 {
     std::ifstream file(logFile);
@@ -119,7 +109,6 @@ void trafficManager::networkParser()
     };
     std::unordered_map<std::string, DomainStats> domainStats;
 
-    // Detect if file is completely empty before format sniffing
     if (file.peek() == std::ifstream::traits_type::eof())
     {
         std::cout << "No data message: Log file is empty.\n";
@@ -169,7 +158,6 @@ void trafficManager::networkParser()
             continue;
         }
 
-        // Single O(1) average hash-map lookup updates both count and latest timestamp
         DomainStats &stats = domainStats[entry.domain];
         stats.count++;
         stats.latestTimestamp = std::move(entry.timestamp);
@@ -180,7 +168,6 @@ void trafficManager::networkParser()
         std::cout << "No DNS query entries found in log file.\n";
     }
 
-    // Clear any previously stored requests (unique_ptr automatically frees them)
     requests.clear();
     requests.reserve(domainStats.size());
 
@@ -194,7 +181,6 @@ void trafficManager::networkParser()
         DomainStats &stats = pair.second;
 
         bool isTracker = false;
-        // Classify
         for (const auto &keyword : trackerKeywords)
         {
             if (domain.find(keyword) != std::string::npos)
@@ -204,7 +190,6 @@ void trafficManager::networkParser()
             }
         }
 
-        // Creating either telemetry or standard based on findings
         if (isTracker)
         {
             requests.push_back(
@@ -218,37 +203,30 @@ void trafficManager::networkParser()
     }
 }
 
-// Cross-reference log against the blocklist
 void trafficManager::crossReference()
 {
-    // Check if the domain is in the blocklist (O(1) average lookup via hash set)
     for (const auto &req : requests)
     {
         if (blocklistSet.find(req->getDomain()) != blocklistSet.end())
         {
             req->flagAsBlocked();
         }
-        // Before restarting the loop also calculate threat score
         req->calculateThreatScore();
     }
 }
 
-// Rank the threats
 void trafficManager::rankThreat()
 {
-    // Sort requests with custom rule: highest threat scores come first (requests[0])
+    // Sort highest threat score first
     std::sort(requests.begin(), requests.end(),
               [](const std::unique_ptr<networkRequest> &a, const std::unique_ptr<networkRequest> &b)
               { return a->getThreatScore() > b->getThreatScore(); });
 }
 
-// This will be called to append current object domain to the blocklist they
-// provide
 void trafficManager::appendDomain(const std::string &domain)
 {
     std::ofstream file(blocklistFile, std::ios::app);
 
-    // Check if file opened successfully
     if (!file.is_open())
     {
         std::cerr << "Error: Could not open " << blocklistFile << " for writing.\n";
@@ -266,7 +244,6 @@ void trafficManager::appendDomain(const std::string &domain)
 
     file.close();
 
-    // Check if write succeeded
     if (file.fail())
     {
         std::cerr << "Error: Failed to write to " << blocklistFile << "\n";
@@ -276,8 +253,6 @@ void trafficManager::appendDomain(const std::string &domain)
     std::cout << domain << " has been appended to: " << blocklistFile << '\n' << std::endl;
 }
 
-// Check if the blocklist already has a newline at EOF
-// If new line is needed returns true
 bool trafficManager::needsNewLine(const std::string &blocklist)
 {
     std::ifstream file(blocklist, std::ios::binary | std::ios::ate);
@@ -296,7 +271,6 @@ bool trafficManager::needsNewLine(const std::string &blocklist)
     return lastChar != '\n';
 }
 
-// Routing the user to their chosen program
 void trafficManager::userChoice(int programChoice)
 {
     switch (programChoice)
@@ -328,12 +302,10 @@ void trafficManager::displayThreats(const networkRequest::threatLevel &level1,
 
     std::cout << "How many threats would you like to view? ";
 
-    // Force valid input, with max 3 attempts before giving up
     int retries = 0;
     const int maxRetries = 3;
     while (!(std::cin >> threatCount) || threatCount < 1)
     {
-        // Distinguish a true end-of-input from a bad entry
         if (std::cin.eof())
         {
             std::cout << "\nNo more input available. Returning to menu." << std::endl;
@@ -350,7 +322,6 @@ void trafficManager::displayThreats(const networkRequest::threatLevel &level1,
         std::cout << "Please enter a valid number: ";
     }
 
-    // Count how many matching threats exist
     int actualAvailable = 0;
     for (const auto &req : requests)
     {
@@ -366,13 +337,11 @@ void trafficManager::displayThreats(const networkRequest::threatLevel &level1,
         return;
     }
 
-    // Shrink the threat count if asked for too many
     if (threatCount > actualAvailable)
     {
         threatCount = actualAvailable;
     }
 
-    // Printing the summary
     if (headerSuffix.empty())
     {
         std::cout << "\n--- " << headerPrefix << " ---\n" << std::endl;
@@ -382,7 +351,6 @@ void trafficManager::displayThreats(const networkRequest::threatLevel &level1,
         std::cout << "\n--- " << headerPrefix << threatCount << headerSuffix << " ---\n" << std::endl;
     }
 
-    // To show properly how many threats have been displayed so far
     bool modified = false;
     int displayed = 0;
     for (std::size_t i = 0; displayed < threatCount && i < requests.size(); i++)
@@ -393,8 +361,12 @@ void trafficManager::displayThreats(const networkRequest::threatLevel &level1,
         }
         displayed++;
         std::cout << "Threat " << displayed << '/' << threatCount << ": " << requests[i]->getDomain() << '\n'
-                  << "Threat: " << requests[i]->getThreatLevel() << " | Ping Count: " << requests[i]->getRequestCount()
-                  << '\n';
+                  << "Threat: " << requests[i]->getThreatLevel() << " | Ping Count: " << requests[i]->getRequestCount();
+        if (!requests[i]->getTimestamp().empty())
+        {
+            std::cout << " | Last Seen: " << requests[i]->getTimestamp();
+        }
+        std::cout << '\n';
 
         if (!allowActions)
         {
@@ -404,7 +376,6 @@ void trafficManager::displayThreats(const networkRequest::threatLevel &level1,
 
         std::cout << "Action: [A]ppend to Blocklist | [S]kip | [Q]uit Review:\n" << std::endl;
 
-        // Loop until valid action or max retries reached
         int actionRetries = 0;
         const int maxActionRetries = 3;
         while (true)
@@ -415,7 +386,6 @@ void trafficManager::displayThreats(const networkRequest::threatLevel &level1,
             {
                 break;
             }
-            // Distinguish a true end-of-input from a bad entry
             if (std::cin.eof())
             {
                 std::cout << "\nNo more input available. Exiting review." << std::endl;
@@ -470,33 +440,28 @@ void trafficManager::displayThreats(const networkRequest::threatLevel &level1,
     }
 }
 
-// Review statistics of any objects marked as telemetry
 void trafficManager::reviewTelemetryThreats()
 {
     displayThreats(networkRequest::CRITICAL, networkRequest::TRACKER, "TELEMETRY THREAT REVIEW ", " WORST OFFENDER(S)",
                    true);
 }
 
-// Review statistics of any objects marked unknown
 void trafficManager::reviewUnknownThreats()
 {
     displayThreats(networkRequest::UNKNOWN, networkRequest::UNKNOWN, "THREAT REVIEW ", " WORST UNKNOWN OFFENDER(S)",
                    true);
 }
 
-// Only prints the statistics for threats marked blocked
 void trafficManager::reviewBlockedThreats()
 {
     displayThreats(networkRequest::BLOCKED, networkRequest::BLOCKED, "BLOCKED REQUESTS", "", false);
 }
 
-// Review objects marked safe
 void trafficManager::reviewSafeRequests()
 {
     displayThreats(networkRequest::SAFE, networkRequest::SAFE, "SAFE REQUESTS", "", true);
 }
 
-// Copy Constructor Implementation
 trafficManager::trafficManager(const trafficManager &other)
     : blocklistSet(other.blocklistSet), logFile(other.logFile), blocklistFile(other.blocklistFile)
 {
@@ -507,7 +472,6 @@ trafficManager::trafficManager(const trafficManager &other)
     }
 }
 
-// Copy Assignment Operator Implementation
 trafficManager &trafficManager::operator=(const trafficManager &other)
 {
     if (this == &other)
@@ -515,7 +479,7 @@ trafficManager &trafficManager::operator=(const trafficManager &other)
         return *this;
     }
 
-    // Build the deep copy first so this object stays valid if anything throws
+    // Copy first so *this stays unchanged if an allocation fails
     std::vector<std::unique_ptr<networkRequest>> copiedRequests;
     copiedRequests.reserve(other.requests.size());
     for (const auto &req : other.requests)

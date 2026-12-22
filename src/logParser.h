@@ -18,14 +18,12 @@ class LogParser
   public:
     virtual ~LogParser() = default;
 
-    // Human-readable name displayed when this format is detected
     virtual std::string name() const = 0;
 
-    // Returns true if the line matches this format's signature
-    // (even if the line itself is a non-query record that should be skipped)
+    // Matches the format header even for non-query lines
     virtual bool canDetect(const std::string &line) const = 0;
 
-    // Extracts a DNS query entry from the line; returns false for non-query or malformed lines
+    // Returns false for non-query or malformed lines
     virtual bool parseLine(const std::string &line, ParsedEntry &entry) const = 0;
 };
 
@@ -47,14 +45,11 @@ class PiHoleLogParser : public LogParser
     bool parseLine(const std::string &line, ParsedEntry &entry) const override;
 };
 
-// Strips a trailing '\r' for CRLF line endings
 void stripTrailingCR(std::string &line);
 
-// Returns all supported log parsers in detection priority order
 std::vector<std::unique_ptr<LogParser>> createDefaultParsers();
 
-// Inspects up to maxLines non-empty lines from stream, rewinds to beginning,
-// and returns the matching parser (or nullptr if none matched)
+// Sniffs up to maxLines non-empty lines and rewinds stream to the start
 std::unique_ptr<LogParser> detectLogParser(std::istream &stream, std::size_t maxLines = 200);
 
 #endif

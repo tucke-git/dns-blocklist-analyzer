@@ -69,7 +69,7 @@ bool extractIsoTimestamp(const std::string &line, std::string &timestamp)
 
     std::size_t pos = 19;
 
-    // Optional fractional seconds (e.g. ".123" or ".123456")
+    // Optional fractional seconds (e.g. ".123")
     if (pos < line.size() && line[pos] == '.')
     {
         ++pos;
@@ -161,7 +161,6 @@ bool isPiHoleProcessToken(const std::string &token)
     return true;
 }
 
-// Validates a Pi-hole / dnsmasq header line and extracts its timestamp and colon index.
 bool extractPiHoleHeader(const std::string &line, std::string &timestamp, std::size_t &colonPos)
 {
     if (!extractSyslogTimestamp(line, timestamp) && !extractIsoTimestamp(line, timestamp))
@@ -193,7 +192,6 @@ bool normalizePiHoleDomain(std::string &domain)
         return false;
     }
 
-    // Reject domains containing whitespace
     for (char c : domain)
     {
         if (isAsciiSpace(c))
@@ -202,7 +200,7 @@ bool normalizePiHoleDomain(std::string &domain)
         }
     }
 
-    // Strip a single trailing FQDN root dot, rejecting bare "."
+    // Drop trailing FQDN dot; reject bare "."
     if (domain.back() == '.')
     {
         domain.pop_back();
@@ -212,7 +210,7 @@ bool normalizePiHoleDomain(std::string &domain)
         return false;
     }
 
-    // ASCII-lowercase for consistent grouping, blocklist lookup, and tracker matching
+    // Lowercase to match blocklist entries and tracker keywords
     for (char &c : domain)
     {
         c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -354,7 +352,6 @@ std::unique_ptr<LogParser> detectLogParser(std::istream &stream, std::size_t max
         }
     }
 
-    // Rewind stream so the caller can parse from the beginning
     stream.clear();
     stream.seekg(0, std::ios::beg);
     return matchedParser;

@@ -4,12 +4,11 @@
 
 using namespace std;
 
-// Threat score calculation constants
-constexpr int MAX_REQUEST_COUNT = 100000;          // Clamp to prevent integer overflow
-constexpr int BASE_TELEMETRY_PING_SCORE = 50;      // Points per request for telemetry domains
-constexpr int HIGH_RISK_TELEMETRY_PING_SCORE = 80; // Points per request for high-risk keywords
-constexpr int LONG_DOMAIN_BONUS = 300;             // Bonus for unusually long domains
-constexpr int CRITICAL_THRESHOLD = 2500;           // Score threshold for critical classification
+constexpr int MAX_REQUEST_COUNT = 100000;
+constexpr int BASE_TELEMETRY_PING_SCORE = 50;
+constexpr int HIGH_RISK_TELEMETRY_PING_SCORE = 80;
+constexpr int LONG_DOMAIN_BONUS = 300;
+constexpr int CRITICAL_THRESHOLD = 2500;
 
 telemetryRequest::telemetryRequest() {}
 
@@ -31,7 +30,7 @@ int telemetryRequest::calculateThreatScore()
         return this->threatScore;
     }
 
-    // Clamp request count to prevent integer overflow during multiplication
+    // Cap count to avoid int overflow
     int cappedCount = min(this->requestCount, MAX_REQUEST_COUNT);
 
     int classifyPing = BASE_TELEMETRY_PING_SCORE;
