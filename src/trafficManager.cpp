@@ -4,6 +4,7 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <unordered_map>
 
 // Loads the tracking blocklist into vector. Returns true on success, false if
 // the file could not be opened after all retries.
@@ -111,14 +112,16 @@ bool trafficManager::logLoader()
 // Parse the raw log lines into a vector of unique_ptrs to polymorphic networkRequest objects
 void trafficManager::networkParser()
 {
-    std::map<std::string, int> domainCounts;
-    std::map<std::string, std::string> timestamps;
+    struct DomainStats
+    {
+        int count = 0;
+        std::string latestTimestamp;
+    };
+    std::unordered_map<std::string, DomainStats> domainStats;
 
     // Loop through the raw lines we loaded in logLoader
-    for (std::size_t j = 0; j < LogLines.size(); j++)
+    for (const auto &currentLine : LogLines)
     {
-        std::string currentLine = LogLines[j];
-
         // Isolate the timestamp and domain
         std::size_t firstPipe = currentLine.find('|');
 
@@ -139,29 +142,29 @@ void trafficManager::networkParser()
         }
         std::string domain = currentLine.substr(secondPipe + 2);
 
-        // Map handles the unique checking and frequency counting automatically
-        domainCounts[domain]++;
-        timestamps[domain] = timestamp;
+        // Single O(1) average hash-map lookup updates both count and latest timestamp
+        DomainStats &stats = domainStats[domain];
+        stats.count++;
+        stats.latestTimestamp = std::move(timestamp);
     }
 
     // Clear any previously stored requests (unique_ptr automatically frees them)
     requests.clear();
-    requests.reserve(domainCounts.size());
+    requests.reserve(domainStats.size());
 
     const std::vector<std::string> trackerKeywords = {"telemetry", "metrics", "analytics", "tracker",     "tracking",
                                                       "beacon",    "pixel",   "adservice", "doubleclick", "crashlytics"};
 
-    for (auto const &pair : domainCounts)
+    for (auto &pair : domainStats)
     {
-        std::string domain = pair.first;
-        int requestCount = pair.second;
-        std::string timestamp = timestamps[domain];
+        const std::string &domain = pair.first;
+        DomainStats &stats = pair.second;
 
         bool isTracker = false;
         // Classify
-        for (std::size_t k = 0; k < trackerKeywords.size(); k++)
+        for (const auto &keyword : trackerKeywords)
         {
-            if (domain.find(trackerKeywords[k]) != std::string::npos)
+            if (domain.find(keyword) != std::string::npos)
             {
                 isTracker = true;
                 break;
@@ -171,11 +174,11 @@ void trafficManager::networkParser()
         // Creating either telemetry or standard based on findings
         if (isTracker)
         {
-            requests.push_back(std::make_unique<telemetryRequest>(domain, timestamp, requestCount));
+            requests.push_back(std::make_unique<telemetryRequest>(domain, std::move(stats.latestTimestamp), stats.count));
         }
         else
         {
-            requests.push_back(std::make_unique<standardRequest>(domain, timestamp, requestCount));
+            requests.push_back(std::make_unique<standardRequest>(domain, std::move(stats.latestTimestamp), stats.count));
         }
     }
 }
