@@ -13,7 +13,7 @@ bool trafficManager::blocklistLoader()
 {
     std::string blocklist;
     std::cout << "Enter file name of your DNS blocklist including the extension: " << std::endl;
-    std::cin >> blocklist;
+    std::getline(std::cin >> std::ws, blocklist);
     std::ifstream file(blocklist);
 
     // Force a valid input, with max 3 attempts before giving up
@@ -36,7 +36,7 @@ bool trafficManager::blocklistLoader()
         }
         file.clear();
         blocklist = "";
-        std::cin >> blocklist;
+        std::getline(std::cin >> std::ws, blocklist);
         file.open(blocklist);
         retries++;
     }
@@ -68,7 +68,7 @@ bool trafficManager::logLoader()
 {
     std::string traffic_log;
     std::cout << "Enter the file name of your DNS log including the extension: " << std::endl;
-    std::cin >> traffic_log;
+    std::getline(std::cin >> std::ws, traffic_log);
     std::ifstream file(traffic_log);
 
     // Force a valid input, with max 3 attempts before giving up
@@ -91,7 +91,7 @@ bool trafficManager::logLoader()
         file.clear();
         traffic_log = "";
         std::cout << "Enter a valid traffic log file path: ";
-        std::cin >> traffic_log;
+        std::getline(std::cin >> std::ws, traffic_log);
         file.open(traffic_log);
         retries++;
     }
