@@ -6,7 +6,18 @@
 #include <memory>
 #include <unordered_map>
 
-// Loads the tracking blocklist into vector. Returns true on success, false if
+namespace
+{
+void stripTrailingCR(std::string &line)
+{
+    if (!line.empty() && line.back() == '\r')
+    {
+        line.pop_back();
+    }
+}
+} // namespace
+
+// Loads the tracking blocklist into blocklistSet. Returns true on success, false if
 // the file could not be opened after all retries.
 bool trafficManager::blocklistLoader()
 {
@@ -44,9 +55,11 @@ bool trafficManager::blocklistLoader()
     blocklistFile = blocklist;
 
     // Load the blocklist into a hash set for O(1) average lookup
+    blocklistSet.clear();
     std::string currentLine;
     while (std::getline(file, currentLine))
     {
+        stripTrailingCR(currentLine);
         if (!currentLine.empty() && currentLine[0] != '#')
         {
             blocklistSet.insert(currentLine);
@@ -59,8 +72,8 @@ bool trafficManager::blocklistLoader()
     return true;
 }
 
-// Loads the log file into a vector. Returns true on success, false if the file
-// could not be opened after all retries.
+// Prompts for and validates the log file path. Returns true on success, false if
+// the file could not be opened after all retries.
 bool trafficManager::logLoader()
 {
     std::string traffic_log;
@@ -93,25 +106,21 @@ bool trafficManager::logLoader()
         retries++;
     }
 
-    std::string currentLine;
-    while (std::getline(file, currentLine))
-    {
-        // Add current line to the vector as long as its not empty
-        if (!currentLine.empty())
-        {
-            LogLines.push_back(currentLine);
-        }
-    }
-    if (LogLines.empty())
-    {
-        std::cout << "No data message: Log file is empty.\n";
-    }
+    logFile = traffic_log;
     return true;
 }
 
-// Parse the raw log lines into a vector of unique_ptrs to polymorphic networkRequest objects
+// Stream logFile line-by-line into a vector of unique_ptrs to polymorphic networkRequest objects
 void trafficManager::networkParser()
 {
+    std::ifstream file(logFile);
+    if (!file)
+    {
+        std::cerr << "Error: Could not open " << logFile << " for parsing.\n";
+        requests.clear();
+        return;
+    }
+
     struct DomainStats
     {
         int count = 0;
@@ -119,33 +128,48 @@ void trafficManager::networkParser()
     };
     std::unordered_map<std::string, DomainStats> domainStats;
 
-    // Loop through the raw lines we loaded in logLoader
-    for (const auto &currentLine : LogLines)
+    bool hasLines = false;
+    std::string currentLine;
+    while (std::getline(file, currentLine))
     {
-        // Isolate the timestamp and domain
+        stripTrailingCR(currentLine);
+        if (currentLine.empty())
+        {
+            continue;
+        }
+        hasLines = true;
+
+        // Expect format: <timestamp> | <field> | <domain>
         std::size_t firstPipe = currentLine.find('|');
-
-        // Skip the line for wrong formatting
-        if (firstPipe == std::string::npos || firstPipe == 0)
+        if (firstPipe == std::string::npos || firstPipe < 2 || currentLine[firstPipe - 1] != ' ' ||
+            firstPipe + 1 >= currentLine.length() || currentLine[firstPipe + 1] != ' ')
         {
             continue;
         }
-        std::string timestamp = currentLine.substr(0, firstPipe);
 
-        std::size_t secondPipe = currentLine.find('|', firstPipe + 1);
-        std::size_t lineLength = currentLine.length();
-
-        // Skip the line for wrong formatting
-        if (secondPipe == std::string::npos || secondPipe + 2 >= lineLength)
+        std::size_t secondPipe = currentLine.find('|', firstPipe + 2);
+        if (secondPipe == std::string::npos || secondPipe < firstPipe + 4 || currentLine[secondPipe - 1] != ' ' ||
+            secondPipe + 2 >= currentLine.length() || currentLine[secondPipe + 1] != ' ')
         {
             continue;
         }
+
+        std::string timestamp = currentLine.substr(0, firstPipe - 1);
         std::string domain = currentLine.substr(secondPipe + 2);
+        if (domain.empty())
+        {
+            continue;
+        }
 
         // Single O(1) average hash-map lookup updates both count and latest timestamp
         DomainStats &stats = domainStats[domain];
         stats.count++;
         stats.latestTimestamp = std::move(timestamp);
+    }
+
+    if (!hasLines)
+    {
+        std::cout << "No data message: Log file is empty.\n";
     }
 
     // Clear any previously stored requests (unique_ptr automatically frees them)
@@ -297,21 +321,21 @@ void trafficManager::displayThreats(const std::string &level1, const std::string
     const int maxRetries = 3;
     while (!(std::cin >> threatCount) || threatCount < 1)
     {
-        std::cout << "Please enter a valid number: ";
         // Distinguish a true end-of-input from a bad entry
         if (std::cin.eof())
         {
-            std::cout << "\nNo more input available. Exiting." << std::endl;
-            exit(1);
+            std::cout << "\nNo more input available. Returning to menu." << std::endl;
+            return;
         }
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
         retries++;
         if (retries >= maxRetries)
         {
-            std::cout << "Too many invalid attempts. Exiting." << std::endl;
-            exit(1);
+            std::cout << "Too many invalid attempts. Returning to menu." << std::endl;
+            return;
         }
+        std::cout << "Please enter a valid number: ";
     }
 
     // Count how many matching threats exist
@@ -347,6 +371,7 @@ void trafficManager::displayThreats(const std::string &level1, const std::string
     }
 
     // To show properly how many threats have been displayed so far
+    bool modified = false;
     int displayed = 0;
     for (std::size_t i = 0; displayed < threatCount && i < requests.size(); i++)
     {
@@ -388,8 +413,12 @@ void trafficManager::displayThreats(const std::string &level1, const std::string
             actionRetries++;
             if (actionRetries >= maxActionRetries)
             {
-                std::cout << "Too many invalid attempts. Exiting." << std::endl;
-                exit(1);
+                std::cout << "Too many invalid attempts. Exiting review." << std::endl;
+                if (modified)
+                {
+                    rankThreat();
+                }
+                return;
             }
         }
 
@@ -402,7 +431,10 @@ void trafficManager::displayThreats(const std::string &level1, const std::string
             else
             {
                 appendDomain(requests[i]->getDomain());
+                blocklistSet.insert(requests[i]->getDomain());
                 requests[i]->flagAsBlocked();
+                requests[i]->calculateThreatScore();
+                modified = true;
             }
         }
         else if (actionChoice == "S" || actionChoice == "s")
@@ -412,8 +444,17 @@ void trafficManager::displayThreats(const std::string &level1, const std::string
         else if (actionChoice == "Q" || actionChoice == "q")
         {
             std::cout << "Exiting review...\n" << std::endl;
+            if (modified)
+            {
+                rankThreat();
+            }
             return;
         }
+    }
+
+    if (modified)
+    {
+        rankThreat();
     }
 }
 
@@ -443,7 +484,7 @@ void trafficManager::reviewSafeRequests()
 
 // Copy Constructor Implementation
 trafficManager::trafficManager(const trafficManager &other)
-    : blocklistSet(other.blocklistSet), LogLines(other.LogLines), blocklistFile(other.blocklistFile)
+    : blocklistSet(other.blocklistSet), logFile(other.logFile), blocklistFile(other.blocklistFile)
 {
     requests.reserve(other.requests.size());
     for (const auto &req : other.requests)
@@ -469,7 +510,7 @@ trafficManager &trafficManager::operator=(const trafficManager &other)
     }
 
     blocklistSet = other.blocklistSet;
-    LogLines = other.LogLines;
+    logFile = other.logFile;
     blocklistFile = other.blocklistFile;
     requests = std::move(copiedRequests);
     return *this;

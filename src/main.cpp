@@ -4,6 +4,9 @@
 
 int main()
 {
+    trafficManager analyzer;
+    bool dataLoaded = false;
+
     while (true)
     {
         // Get users choice and send to the proper function by passing as a parameter
@@ -63,19 +66,22 @@ int main()
             return 0;
         }
 
-        // Main function order
-        trafficManager analyzer;
-        if (!analyzer.blocklistLoader())
+        // Load and analyze files once, then reuse results across menu choices
+        if (!dataLoaded)
         {
-            return 1;
+            if (!analyzer.blocklistLoader())
+            {
+                return 1;
+            }
+            if (!analyzer.logLoader())
+            {
+                return 1;
+            }
+            analyzer.networkParser();
+            analyzer.crossReference();
+            analyzer.rankThreat();
+            dataLoaded = true;
         }
-        if (!analyzer.logLoader())
-        {
-            return 1;
-        }
-        analyzer.networkParser();
-        analyzer.crossReference();
-        analyzer.rankThreat();
         analyzer.userChoice(programChoice);
     }
 

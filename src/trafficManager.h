@@ -14,7 +14,7 @@ class trafficManager
 {
   private:
     std::unordered_set<std::string> blocklistSet;
-    std::vector<std::string> LogLines;
+    std::string logFile;
     std::string blocklistFile;
     // Owning vector of smart pointers to polymorphic networkRequest objects
     std::vector<std::unique_ptr<networkRequest>> requests;
@@ -38,12 +38,12 @@ class trafficManager
     // true on success, false if the file could not be opened after all retries
     bool blocklistLoader();
 
-    // Prompts for and reads the DNS traffic log file into LogLines; returns
+    // Prompts for and validates the DNS traffic log file path; returns
     // true on success, false if the file could not be opened after all retries
     bool logLoader();
 
-    // Parses raw log lines and allocates polymorphic request objects into array
-    // q; takes no parameters and returns nothing
+    // Streams logFile line-by-line and allocates polymorphic request objects into
+    // requests; takes no parameters and returns nothing
     void networkParser();
 
     // Flags requests matching blocklistSet and computes threat scores; takes
