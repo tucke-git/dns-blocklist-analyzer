@@ -7,3 +7,4 @@ data/blocklist.txt
 data/traffic.txt
 data/
 .clang-format
+.cache/clangd/index/
