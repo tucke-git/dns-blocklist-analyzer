@@ -8,12 +8,13 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 class trafficManager
 {
   private:
-    std::vector<std::string> blocklistVector;
+    std::unordered_set<std::string> blocklistSet;
     std::vector<std::string> LogLines;
     std::string blocklistFile;
     // Owning vector of smart pointers to polymorphic networkRequest objects
@@ -34,7 +35,7 @@ class trafficManager
     trafficManager(trafficManager &&other) noexcept = default;
     trafficManager &operator=(trafficManager &&other) noexcept = default;
 
-    // Prompts for and reads the DNS blocklist file into blocklistVector; returns
+    // Prompts for and reads the DNS blocklist file into blocklistSet; returns
     // true on success, false if the file could not be opened after all retries
     bool blocklistLoader();
 
@@ -46,7 +47,7 @@ class trafficManager
     // q; takes no parameters and returns nothing
     void networkParser();
 
-    // Flags requests matching blocklistVector and computes threat scores; takes
+    // Flags requests matching blocklistSet and computes threat scores; takes
     // no parameters and returns nothing
     void crossReference();
 

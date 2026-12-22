@@ -42,16 +42,16 @@ bool trafficManager::blocklistLoader()
     // Store the validated filename for later use (e.g. appending domains)
     blocklistFile = blocklist;
 
-    // Load the blocklist into a vector
+    // Load the blocklist into a hash set for O(1) average lookup
     std::string currentLine;
     while (std::getline(file, currentLine))
     {
-        if (currentLine.empty() == 0 && currentLine[0] != '#')
+        if (!currentLine.empty() && currentLine[0] != '#')
         {
-            blocklistVector.push_back(currentLine);
+            blocklistSet.insert(currentLine);
         }
     }
-    if (blocklistVector.empty())
+    if (blocklistSet.empty())
     {
         std::cout << "No data message: Blocklist is empty.\n";
     }
@@ -183,16 +183,12 @@ void trafficManager::networkParser()
 // Cross-reference log against the blocklist
 void trafficManager::crossReference()
 {
-    // Check if the domain is in the blocklist
+    // Check if the domain is in the blocklist (O(1) average lookup via hash set)
     for (const auto &req : requests)
     {
-        for (std::size_t j = 0; j < blocklistVector.size(); j++)
+        if (blocklistSet.find(req->getDomain()) != blocklistSet.end())
         {
-            if (req->getDomain() == blocklistVector[j])
-            {
-                req->flagAsBlocked();
-                break;
-            }
+            req->flagAsBlocked();
         }
         // Before restarting the loop also calculate threat score
         req->calculateThreatScore();
@@ -444,7 +440,7 @@ void trafficManager::reviewSafeRequests()
 
 // Copy Constructor Implementation
 trafficManager::trafficManager(const trafficManager &other)
-    : blocklistVector(other.blocklistVector), LogLines(other.LogLines), blocklistFile(other.blocklistFile)
+    : blocklistSet(other.blocklistSet), LogLines(other.LogLines), blocklistFile(other.blocklistFile)
 {
     requests.reserve(other.requests.size());
     for (const auto &req : other.requests)
@@ -469,7 +465,7 @@ trafficManager &trafficManager::operator=(const trafficManager &other)
         copiedRequests.push_back(req->clone());
     }
 
-    blocklistVector = other.blocklistVector;
+    blocklistSet = other.blocklistSet;
     LogLines = other.LogLines;
     blocklistFile = other.blocklistFile;
     requests = std::move(copiedRequests);
