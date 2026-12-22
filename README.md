@@ -6,7 +6,7 @@ A simple C++ command-line tool that reads DNS traffic logs, checks domains again
 
 ## Background
 
-Originally built as a university coursework project and updated for public release as an ongoing personal project.
+Originally built as a university coursework project and updated for public release as an ongoing personal project. The first version used raw pointers and the Rule of Three (saved under the `v1-rule-of-three` tag), and I later refactored it to use `std::unique_ptr` and C++14 as I learned more about modern C++.
 
 ## What It Does
 
