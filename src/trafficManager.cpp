@@ -1,5 +1,6 @@
 #include "trafficManager.h"
 #include "logParser.h"
+#include "networkRequest.h"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -318,8 +319,9 @@ void trafficManager::userChoice(int programChoice)
     }
 }
 
-void trafficManager::displayThreats(const std::string &level1, const std::string &level2,
-                                    const std::string &headerPrefix, const std::string &headerSuffix, bool allowActions)
+void trafficManager::displayThreats(const networkRequest::threatLevel &level1,
+                                    const networkRequest::threatLevel &level2, const std::string &headerPrefix,
+                                    const std::string &headerSuffix, bool allowActions)
 {
     std::string actionChoice;
     int threatCount;
@@ -352,7 +354,7 @@ void trafficManager::displayThreats(const std::string &level1, const std::string
     int actualAvailable = 0;
     for (const auto &req : requests)
     {
-        if (req->getThreatLevel() == level1 || (!level2.empty() && req->getThreatLevel() == level2))
+        if (req->getThreatEnum() == level1 || req->getThreatEnum() == level2)
         {
             actualAvailable++;
         }
@@ -385,7 +387,7 @@ void trafficManager::displayThreats(const std::string &level1, const std::string
     int displayed = 0;
     for (std::size_t i = 0; displayed < threatCount && i < requests.size(); i++)
     {
-        if (requests[i]->getThreatLevel() != level1 && (level2.empty() || requests[i]->getThreatLevel() != level2))
+        if (requests[i]->getThreatEnum() != level1 && requests[i]->getThreatEnum() != level2)
         {
             continue;
         }
@@ -471,20 +473,28 @@ void trafficManager::displayThreats(const std::string &level1, const std::string
 // Review statistics of any objects marked as telemetry
 void trafficManager::reviewTelemetryThreats()
 {
-    displayThreats("CRITICAL", "TRACKER", "TELEMETRY THREAT REVIEW ", " WORST OFFENDER(S)", true);
+    displayThreats(networkRequest::CRITICAL, networkRequest::TRACKER, "TELEMETRY THREAT REVIEW ", " WORST OFFENDER(S)",
+                   true);
 }
 
 // Review statistics of any objects marked unknown
 void trafficManager::reviewUnknownThreats()
 {
-    displayThreats("UNKNOWN", "", "THREAT REVIEW ", " WORST UNKNOWN OFFENDER(S)", true);
+    displayThreats(networkRequest::UNKNOWN, networkRequest::UNKNOWN, "THREAT REVIEW ", " WORST UNKNOWN OFFENDER(S)",
+                   true);
 }
 
 // Only prints the statistics for threats marked blocked
-void trafficManager::reviewBlockedThreats() { displayThreats("BLOCKED", "", "BLOCKED REQUESTS", "", false); }
+void trafficManager::reviewBlockedThreats()
+{
+    displayThreats(networkRequest::BLOCKED, networkRequest::BLOCKED, "BLOCKED REQUESTS", "", false);
+}
 
 // Review objects marked safe
-void trafficManager::reviewSafeRequests() { displayThreats("SAFE", "", "SAFE REQUESTS", "", true); }
+void trafficManager::reviewSafeRequests()
+{
+    displayThreats(networkRequest::SAFE, networkRequest::SAFE, "SAFE REQUESTS", "", true);
+}
 
 // Copy Constructor Implementation
 trafficManager::trafficManager(const trafficManager &other)

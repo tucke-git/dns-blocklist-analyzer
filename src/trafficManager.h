@@ -74,8 +74,8 @@ class trafficManager
     void reviewUnknownThreats();
     void reviewBlockedThreats();
     void reviewSafeRequests();
-    void displayThreats(const std::string &level1, const std::string &level2, const std::string &headerPrefix,
-                        const std::string &headerSuffix, bool allowActions);
+    void displayThreats(const networkRequest::threatLevel &level1, const networkRequest::threatLevel &level2,
+                        const std::string &headerPrefix, const std::string &headerSuffix, bool allowActions);
 };
 
 #endif

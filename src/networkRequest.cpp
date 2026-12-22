@@ -47,3 +47,6 @@ string networkRequest::getThreatLevel() const
         return "UNKNOWN";
     }
 }
+
+// Return the threatLevel as Enum type
+networkRequest::threatLevel networkRequest::getThreatEnum() const { return level; }

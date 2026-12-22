@@ -8,12 +8,7 @@
 // Base Class
 class networkRequest
 {
-  protected:
-    std::string domain;
-    std::string timestamp;
-    int requestCount;
-    int threatScore;
-    bool isBlocked = false;
+  public:
     // Enum to classify the parsed requests
     enum threatLevel
     {
@@ -23,6 +18,13 @@ class networkRequest
         TRACKER,
         CRITICAL
     };
+
+  protected:
+    std::string domain;
+    std::string timestamp;
+    int requestCount;
+    int threatScore;
+    bool isBlocked = false;
     threatLevel level;
 
   public:
@@ -75,5 +77,6 @@ class networkRequest
         os << req.domain << " | Pings: " << req.requestCount;
         return os;
     }
+    threatLevel getThreatEnum() const;
 };
 #endif
